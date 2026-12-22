@@ -1,0 +1,96 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: "Calendar dimension, one row per day (2023-01-01 to 2026-12-31)."
+    columns:
+      - name: date_day
+        description: "Calendar date. Primary key."
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_district
+    description: "Legal dong dimension (bjd_code) with Korean and English district names."
+    columns:
+      - name: district_key
+        description: "10-digit legal dong code. Primary key."
+        data_tests:
+          - unique
+          - not_null
+      - name: district_name_en
+        description: "English district name from seed. Null means the seed code is missing or wrong."
+        data_tests:
+          - not_null
+
+  - name: dim_building
+    description: "Building register attributes for buildings linked to trades, plus Unknown member (-1)."
+    columns:
+      - name: building_key
+        description: "Building register ID. '-1' is the Unknown member for unmatched trades."
+        data_tests:
+          - unique
+          - not_null
+
+  - name: dim_trade_status
+    description: "Junk dimension of trade flags (cancelled, presale right, direct deal, match status)."
+    columns:
+      - name: trade_status_key
+        description: "Readable composite key, e.g. C0-P0-D1-matched."
+        data_tests:
+          - unique
+          - not_null
+      - name: is_cancelled
+        data_tests:
+          - not_null
+      - name: is_presale_right
+        data_tests:
+          - not_null
+      - name: is_direct_deal
+        data_tests:
+          - not_null
+      - name: match_status
+        data_tests:
+          - not_null
+  
+  - name: fct_apartment_trades
+    description: "Apartment trade fact table, one row per trade. Cancelled trades included and flagged via dim_trade_status."
+    columns:
+      - name: trade_id
+        description: "Trade ID. Primary key."
+        data_tests:
+          - unique
+          - not_null
+      - name: contract_date
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: district_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_district')
+                field: district_key
+      - name: building_key
+        description: "'-1' for trades not matched to a building register."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_building')
+                field: building_key
+      - name: trade_status_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_trade_status')
+                field: trade_status_key
+      - name: price_krw
+        data_tests:
+          - not_null
+
