@@ -4,22 +4,8 @@
 -- Years are pooled, so newer bands may partly reflect recent price levels.
 with trades as (
     select
-        case
-            when f.building_age_at_trade is null then 'Unknown (e.g. presale)'
-            when f.building_age_at_trade < 5  then '0-4 years'
-            when f.building_age_at_trade < 10 then '5-9 years'
-            when f.building_age_at_trade < 20 then '10-19 years'
-            when f.building_age_at_trade < 30 then '20-29 years'
-            else '30+ years'
-        end as age_band,
-        case
-            when f.building_age_at_trade is null then 6
-            when f.building_age_at_trade < 5  then 1
-            when f.building_age_at_trade < 10 then 2
-            when f.building_age_at_trade < 20 then 3
-            when f.building_age_at_trade < 30 then 4
-            else 5
-        end as age_band_order,
+        f.age_band,
+        f.age_band_order,
         coalesce(b.energy_grade, 'None') as energy_grade,
         f.price_per_m2_krw
     from {{ ref('fct_apartment_trades') }} as f
